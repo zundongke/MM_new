@@ -1,0 +1,42 @@
+# Standalone similarity-module run on the milestone-labeled Aloha Coffee dataset.
+# Naming: sim-AlohaCofMS-N3T9C4-<MMDD.HHMM>
+# Dataset comes from VivaDataset (single-task mode), with milestones JSONL
+# from the v4 ViVa run. Active mask = (is_critical & has_milestone).
+
+common:
+  video_height: 384
+  video_width: 320
+
+dataset:
+  data_paths:
+    - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_coffee"
+  compute_state_stats: true
+  future_offset: 50            # fallback only — real per-stage offset is derived from milestones
+  max_samples: null
+  milestones_jsonl: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/viva-AlohaCofMS-N3T9C4-0514.0217/milestones_aloha_coffee_v2.jsonl"
+  num_neg_states: 4
+  value_design:
+    num_stages: 3
+    ordinary_steps: 9
+    critical_steps: 4
+    v_stage: 1.0
+
+training:
+  batch_size: 32
+  max_steps: 2000              # quick first run; bump after we confirm curves look healthy
+  max_epochs: 10               # capped by max_steps
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  grad_clip_norm: 1.0
+  embed_dim: 128
+  state_dim: 14
+  base_ch: 32
+  neg_margin: 0.3
+
+system:
+  checkpoint_dir: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/sim-AlohaCofMS-N3T9C4-0518.0223/checkpoints"
+  tensorboard_log_dir: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/sim-AlohaCofMS-N3T9C4-0518.0223/tb"
+  log_interval: 25
+  save_interval: 500
+  num_workers: 4
+  pin_memory: true

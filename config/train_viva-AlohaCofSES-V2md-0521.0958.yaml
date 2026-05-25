@@ -1,0 +1,66 @@
+# V1 (milestone_during_critical) with staged_equal_split value GT (bounded in [0,1]).
+# New value formulation: per-stage equal split, no overshoot at episode end.
+common:
+  num_latent_frames: 7
+  video_height: 384
+  video_width: 320
+
+dataset:
+  data_paths:
+    - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_coffee"
+  t5_embedding_path: "/vePFS-East/comp_robot/zundong/ViVa_old/t5_coffee.pt"
+  compute_state_stats: true
+  future_offset: 50
+  max_samples: null
+  milestones_jsonl: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/sim-TA0509-prep-0520.0850/milestones_aloha_coffee_multicrit.jsonl"
+  value_design:
+    num_stages: 3
+    ordinary_steps: 9
+    critical_steps: 4
+    v_stage: 1.0
+    future_state_rule: "milestone_during_critical"
+    multi_critical: true
+    formulation: "staged_equal_split"
+
+model:
+  wan:
+    config_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    checkpoint_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    vae_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B/Wan2.2_VAE.pth"
+    precision: "bfloat16"
+    num_layers: 30
+
+training:
+  batch_size: 2
+  max_steps: 2500
+  max_epochs: null
+  learning_rate: 4.0e-5
+  wan_learning_rate: 4.0e-5
+  weight_decay: 0.01
+  gradient_accumulation_steps: 1
+  loss_weight_future_state: 0.5
+  loss_weight_value: 1.0
+  scheduler_type: "linear"
+  warmup_steps: 50
+  cycle_length: 100000
+  f_max: 1.0
+  f_min: 0.1
+  grad_clip_norm: 1.0
+  use_amp: true
+
+system:
+  checkpoint_dir: "data/exps/viva-AlohaCofSES-V2md-0521.0958"
+  log_level: "INFO"
+  log_interval: 25
+  save_interval: 250
+  num_workers: 4
+  pin_memory: true
+
+logging:
+  report_to: "tensorboard"
+  tensorboard_log_dir: "tensorboard"
+  run_name: "viva-AlohaCofSES-V2md-0521.0958"
+
+resume:
+  checkpoint_path: null
+  reset_step: false

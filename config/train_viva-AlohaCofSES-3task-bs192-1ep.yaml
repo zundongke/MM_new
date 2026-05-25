@@ -1,0 +1,81 @@
+# 3-task SES training with effective batch_size=192, one full epoch.
+# Tasks: towel + candy + coffee, equal-time stages for towel/candy,
+# real milestones for coffee. SES GT bounded in [0,1].
+# 8 GPUs × bs=2 × grad_accum=12 = 192 effective.
+common:
+  num_latent_frames: 7
+  video_height: 384
+  video_width: 320
+
+dataset:
+  tasks:
+    - task_id: "fold_clothes"
+      t5_embedding_path: "/vePFS-East/comp_robot/zundong/ViVa/data/t5_embedding/fold_shirt.pt"
+      data_paths:
+        - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_towel"
+    - task_id: "toilet_paper"
+      t5_embedding_path: "/vePFS-East/comp_robot/zundong/ViVa/data/t5_embedding/t5_clean_paper_towel.pt"
+      data_paths:
+        - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_candy"
+    - task_id: "stack_box"
+      t5_embedding_path: "/vePFS-East/comp_robot/zundong/ViVa/data/t5_embedding/t5_stack_box.pt"
+      data_paths:
+        - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_coffee"
+  # Per-subdataset offsets for milestone-key disambiguation (matches the
+  # merged JSONL produced by gen_equaltime_milestones.py).
+  subdataset_ep_offsets: [0, 100, 200]
+  milestones_jsonl: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/sim-TA0509-prep-0520.0850/milestones_3task_qwenvl.jsonl"
+  compute_state_stats: true
+  future_offset: 50
+  max_samples: null
+  value_design:
+    num_stages: 3
+    ordinary_steps: 9
+    critical_steps: 4
+    v_stage: 1.0
+    future_state_rule: "milestone_fixed"
+    multi_critical: true
+    formulation: "staged_equal_split"
+
+model:
+  wan:
+    config_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    checkpoint_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    vae_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B/Wan2.2_VAE.pth"
+    precision: "bfloat16"
+    num_layers: 30
+
+training:
+  batch_size: 2
+  max_steps: null
+  max_epochs: 1
+  learning_rate: 4.0e-5
+  wan_learning_rate: 4.0e-5
+  weight_decay: 0.01
+  gradient_accumulation_steps: 12     # 8 GPUs × bs 2 × accum 12 = 192 effective
+  loss_weight_future_state: 0.5
+  loss_weight_value: 1.0
+  scheduler_type: "linear"
+  warmup_steps: 50
+  cycle_length: 100000
+  f_max: 1.0
+  f_min: 0.1
+  grad_clip_norm: 1.0
+  use_amp: true
+
+system:
+  checkpoint_dir: "data/exps/viva-AlohaCofSES-3task-bs192-1ep-0522"
+  log_level: "INFO"
+  log_interval: 10
+  save_interval: 100
+  num_workers: 4
+  pin_memory: true
+
+logging:
+  report_to: "tensorboard"
+  tensorboard_log_dir: "tensorboard"
+  run_name: "viva-AlohaCofSES-3task-bs192-1ep-0522"
+
+resume:
+  checkpoint_path: null
+  reset_step: false

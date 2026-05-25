@@ -1,0 +1,66 @@
+# VivaModel — RoboReward milestones (real multi-stage labels).
+# Each <orig>_m<i>.mp4 is one stage of 13 frames; per-episode N is the
+# count of _m* clips. Per-frame supervision via idea.md V-time / V-sim
+# using the REAL stage index i and per-episode N.
+#
+# milestones_train/ contains only reward=5 episodes, so V_total = 1
+# always. State and future_state are zero (RoboReward has no robot state),
+# loss_weight_future_state must be 0, text conditioning is dropped.
+
+common:
+  num_latent_frames: 7
+  video_height: 384
+  video_width: 320
+
+dataset:
+  type: "milestones"
+  videos_root: "/vePFS-East/comp_robot/zundong/RoboReward/milestones_train/videos"
+  ordinary_frames: 9       # T1: first 9 frames of each 13-frame clip
+  critical_frames: 4       # T2: last 4 frames (milestone-completion phase)
+  v_stage: 1.0
+  frame_stride: 1          # clips are short (13 frames); use them all
+  max_episodes: null
+  t5_embedding_path: null  # text conditioning dropped — model gets zero embeddings
+
+model:
+  wan:
+    config_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    checkpoint_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    vae_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B/Wan2.2_VAE.pth"
+    precision: "bfloat16"
+    num_layers: 30
+
+training:
+  batch_size: 2
+  max_steps: 10000     # safe ceiling; wall-clock cap (timeout 7500s) decides actual end
+  max_epochs: null
+  learning_rate: 4.0e-5
+  wan_learning_rate: 4.0e-5
+  weight_decay: 0.01
+  gradient_accumulation_steps: 1
+  loss_weight_future_state: 0.0
+  loss_weight_value: 1.0
+  scheduler_type: "linear"
+  warmup_steps: 500
+  cycle_length: 100000
+  f_max: 1.0
+  f_min: 0.1
+  grad_clip_norm: 1.0
+  use_amp: true
+
+system:
+  checkpoint_dir: "data/exps/viva-RRms-N3T9C4-0513.0445"
+  log_level: "INFO"
+  log_interval: 50
+  save_interval: 500
+  num_workers: 4
+  pin_memory: true
+
+logging:
+  report_to: "tensorboard"
+  tensorboard_log_dir: "tensorboard"
+  run_name: "viva-RRms-N3T9C4-0513.0445"
+
+resume:
+  checkpoint_path: null
+  reset_step: false

@@ -1,0 +1,56 @@
+# Pipeline config: full 3-stage run on Task_A 0509-v2.
+# Stages 1 → 2 → 3; each skipped if its declared `out:` path already exists.
+# Run:
+#   python -m pipeline.runner --config pipeline/configs/pipeline_taska.yaml
+common:
+  out_root: data/exps/pipeline_taska-v1-0524
+  dataset_path: /vePFS-East/comp_robot/shock/datasets/LeWM/task_a_0509v2_lerobot_compat
+
+stage1_vlm:
+  enabled: true
+  in:
+    dataset_path: ${common.dataset_path}
+    task_instruction: "Fold the T-shirt with two grippers: approach, flatten the fabric, fold in half, press the seam flat, return arms to home."
+  params:
+    num_frames_per_video: 32
+    workers: 4
+  api:
+    key_env: DASHSCOPE_API_KEY
+  out:
+    milestones_jsonl: ${common.out_root}/milestones.jsonl
+
+stage2_subgoal:
+  enabled: true
+  in:
+    dataset_path: ${common.dataset_path}
+    milestones_jsonl: ${stage1_vlm.out.milestones_jsonl}
+    cosmos_root: /vePFS-East/comp_robot/zundong/cosmos-predict2.5
+    cosmos_ckpt_dir: /vePFS-East/comp_robot/zundong/cosmos-predict2.5/.outputs/cosmos_predict_v2p5/video2world/2b_aloha_window/checkpoints_pt/iter_000002000
+    caption_templates_yaml: pipeline/captions/taska.yaml
+  params:
+    cond_frames: 5
+    out_window: 4
+    target_frame_stride: 50           # one sub-goal every 50 frames per episode
+    cam_name: observation.images.cam_high
+  runtime:
+    cuda_visible_devices: "0,1,2,3,4,5,6,7"
+  out:
+    subgoals_pt:  ${common.out_root}/subgoals.pt
+    log_jsonl:    ${common.out_root}/subgoals.log.jsonl
+
+stage3_train:
+  enabled: true
+  in:
+    dataset_path:     ${common.dataset_path}
+    milestones_jsonl: ${stage1_vlm.out.milestones_jsonl}
+    subgoals_pt:      ${stage2_subgoal.out.subgoals_pt}
+  base_viva_config: config/train_viva-TaskA-DS-V1ms-bs192-1ep.yaml
+  overrides:
+    system.checkpoint_dir: ${common.out_root}/checkpoints
+    logging.run_name: pipeline_taska-v1-0524
+  runtime:
+    num_processes: 8
+    mixed_precision: bf16
+    cuda_visible_devices: "0,1,2,3,4,5,6,7"
+  out:
+    checkpoint_dir: ${common.out_root}/checkpoints

@@ -1,0 +1,48 @@
+# V3 — image tower swapped to pretrained ResNet18 vendored from diffusion_policy.
+# - public input contract unchanged: image [B, 3, 384, 320] in [0, 1], state [B, 14]
+# - internally: resize 256x256 -> center-crop 224x224 -> ImageNet norm -> ResNet18
+# - state encoder + loss formulation unchanged from v2
+# - 0.29M params (v2) -> 11.28M params (v3); ~38x bigger image tower, pretrained
+# Naming: sim-AlohaCofMS5C-N3T9C4-<MMDD.HHMM>
+
+common:
+  video_height: 384
+  video_width: 320
+
+dataset:
+  data_paths:
+    - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_coffee"
+  compute_state_stats: true
+  future_offset: 50
+  max_samples: null
+  milestones_jsonl: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/viva-AlohaCofMS-N3T9C4-0514.0217/milestones_aloha_coffee_v2.jsonl"
+  num_neg_states: 4
+  value_design:
+    num_stages: 3
+    ordinary_steps: 9
+    critical_steps: 4
+    v_stage: 1.0
+
+training:
+  batch_size: 32
+  max_steps: 2000
+  max_epochs: 10
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  grad_clip_norm: 1.0
+  embed_dim: 128
+  state_dim: 14
+  base_ch: 32                  # ignored by resnet kind, kept for back-compat
+  neg_margin: 0.3
+  image_encoder_kind: "resnet" # "cnn" (v2) or "resnet" (v3)
+  resnet_name: "resnet18"      # resnet18 | resnet34 | resnet50
+  resnet_pretrained: true      # use IMAGENET1K_V1 weights
+
+system:
+  # placeholder timestamp — update before launch to match the actual start time
+  checkpoint_dir: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/sim-AlohaCofMS5C-N3T9C4-0520.0320/checkpoints"
+  tensorboard_log_dir: "/vePFS-East/comp_robot/zundong/MM/ViVa/data/exps/sim-AlohaCofMS5C-N3T9C4-0520.0320/tb"
+  log_interval: 25
+  save_interval: 500
+  num_workers: 16
+  pin_memory: true

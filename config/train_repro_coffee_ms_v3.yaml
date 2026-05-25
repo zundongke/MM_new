@@ -1,0 +1,67 @@
+# V3 of milestone-supervised ALOHA coffee training:
+#   • cross-coupling removed (closes to 1.0)                       [v2]
+#   • no [-1,1] normalization (model output is y_t directly)       [v2]
+#   • critical-region length = future_offset (= 50 real frames)    [v3 NEW]
+#       → critical phase aligns exactly with future-state lookahead
+
+common:
+  num_latent_frames: 7
+  video_height: 384
+  video_width: 320
+
+dataset:
+  data_paths:
+    - "/vePFS-East/comp_robot/zundong/ViVa_pic/data/lerobot/aloha_static_coffee"
+  t5_embedding_path: "/vePFS-East/comp_robot/zundong/ViVa_old/t5_coffee.pt"
+  compute_state_stats: true
+  future_offset: 50
+  max_samples: null
+  milestones_jsonl: "data/exps/viva-AlohaCofMS-N3T9C4-0514.0217/milestones_aloha_coffee.jsonl"
+  value_design:
+    num_stages: 3        # ignored (per-episode N from JSONL)
+    ordinary_steps: 9    # ignored (real-frame ord_len = stage_len - future_offset)
+    critical_steps: 4    # ignored (real-frame crit_len = future_offset)
+    v_stage: 1.0
+
+model:
+  wan:
+    config_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    checkpoint_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    vae_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B/Wan2.2_VAE.pth"
+    precision: "bfloat16"
+    num_layers: 30
+
+training:
+  batch_size: 2
+  max_steps: 4000
+  max_epochs: null
+  learning_rate: 4.0e-5
+  wan_learning_rate: 4.0e-5
+  weight_decay: 0.01
+  gradient_accumulation_steps: 1
+  loss_weight_future_state: 0.5
+  loss_weight_value: 1.0
+  scheduler_type: "linear"
+  warmup_steps: 500
+  cycle_length: 100000
+  f_max: 1.0
+  f_min: 0.1
+  grad_clip_norm: 1.0
+  use_amp: true
+
+system:
+  checkpoint_dir: "data/exps/viva-AlohaCofMSv3-N3T9C4-0514.0633"
+  log_level: "INFO"
+  log_interval: 50
+  save_interval: 500
+  num_workers: 4
+  pin_memory: true
+
+logging:
+  report_to: "tensorboard"
+  tensorboard_log_dir: "tensorboard"
+  run_name: "viva-AlohaCofMSv3-N3T9C4-0514.0633"
+
+resume:
+  checkpoint_path: null
+  reset_step: false

@@ -1,0 +1,69 @@
+# VivaModel — RoboReward (Lee et al., arXiv:2601.00675).
+# Episode reward 1..5 → V_total = (r-1)/4 ∈ [0,1], distributed across frames
+# via the staged V-time (ordinary) / V-sim (critical) signals from idea.md.
+#
+# Dataset has no robot state and a single view per episode, so:
+#   - state and future_state are zero
+#   - the single mp4 view is broadcast into all three camera slots
+#   - loss_weight_future_state must be 0 (nothing to predict)
+#   - text conditioning is dummy zeros (per-episode task strings unused for now)
+
+common:
+  num_latent_frames: 7
+  video_height: 384
+  video_width: 320
+
+dataset:
+  type: "roboreward"
+  jsonl_path: "/vePFS-East/comp_robot/zundong/RoboReward/training/train.jsonl"
+  frame_stride: 4          # subsample frames per video to keep epochs manageable
+  max_videos: null
+  t5_embedding_path: null  # text conditioning dropped — model gets zero embeddings
+  value_design:
+    num_stages: 2          # N
+    ordinary_steps: 50     # T1
+    critical_steps: 25     # T2
+    v_stage: 1.0           # cancels via normalization
+
+model:
+  wan:
+    config_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    checkpoint_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B"
+    vae_path: "/vePFS-East/comp_robot/zundong/ViVa/weights/Wan2.2-TI2V-5B/Wan2.2_VAE.pth"
+    precision: "bfloat16"
+    num_layers: 30
+
+training:
+  batch_size: 2
+  max_steps: 10000     # safe ceiling; wall-clock cap (timeout 7500s) decides actual end
+  max_epochs: null
+  learning_rate: 4.0e-5
+  wan_learning_rate: 4.0e-5
+  weight_decay: 0.01
+  gradient_accumulation_steps: 1
+  loss_weight_future_state: 0.0   # no state vector in RoboReward
+  loss_weight_value: 1.0
+  scheduler_type: "linear"
+  warmup_steps: 500
+  cycle_length: 100000
+  f_max: 1.0
+  f_min: 0.1
+  grad_clip_norm: 1.0
+  use_amp: true
+
+system:
+  checkpoint_dir: "data/exps/viva-RR-N2T1.50T2.25-0513.0344"
+  log_level: "INFO"
+  log_interval: 50
+  save_interval: 500     # ckpt cadence so the 2h cap leaves at least 1-2 ckpts
+  num_workers: 4
+  pin_memory: true
+
+logging:
+  report_to: "tensorboard"
+  tensorboard_log_dir: "tensorboard"
+  run_name: "viva-RR-N2T1.50T2.25-0513.0344"
+
+resume:
+  checkpoint_path: null
+  reset_step: false

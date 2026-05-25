@@ -1,0 +1,15 @@
+# Caption templates for cosmos-predict sub-goal inference on Task_A 0509-v2.
+# Key:   "<stage_now>-><stage_next>"
+# Value: natural-language description of the transition (used as cosmos prompt)
+#
+# Stages from the Qwen-VL labeling (typical Task_A ep0):
+#   0 approach   – arms move toward the cloth
+#   1 flatten    – grippers smooth out the cloth on the table
+#   2 fold       – grippers fold the cloth in half
+#   3 press      – grippers press along the seam
+#   4 return     – arms retract to home position
+transitions:
+  "0->1": "Both grippers contact the cloth corners and begin smoothing it flat on the table."
+  "1->2": "Grippers lift the right edge of the cloth and bring it over toward the left, folding in half."
+  "2->3": "Grippers press down along the new fold seam to flatten it."
+  "3->4": "Grippers release the cloth and the arms retract toward home position."

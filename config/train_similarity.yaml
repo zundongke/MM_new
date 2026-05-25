@@ -1,0 +1,66 @@
+# Standalone trainer config for the SimilarityModule.
+# Run:  python train_similarity.py --config config/train_similarity.yaml
+#
+# The similarity module is independent of the main ViVa diffusion model.
+# It reads the same dataset but only uses:
+#   milestone_image, milestone_state, future_state, neg_states,
+#   adjacency, is_critical, has_milestone
+#
+# IMPORTANT: dataset.milestones_jsonl MUST be set. Without real milestones,
+# has_milestone is False for every sample and no loss is computed.
+
+common:
+  video_height: 384
+  video_width: 320
+
+dataset:
+  tasks:
+    - task_id: "fold_clothes"
+      t5_embedding_path: "fold_shirt.pt"
+      data_paths:
+        - "data_path1"
+        - "data_path2"
+        - "data_path3"
+        - "data_path4"
+    - task_id: "toilet_paper"
+      t5_embedding_path: "t5_clean_paper_towel.pt"
+      data_paths:
+        - "data_path5"
+        - "data_path6"
+    - task_id: "stack_box"
+      t5_embedding_path: "t5_stack_box.pt"
+      data_paths:
+        - "data_path7"
+        - "data_path8"
+  compute_state_stats: true
+  future_offset: 50
+  max_samples: null
+  milestones_jsonl: null      # set to the milestones jsonl path
+  num_neg_states: 4           # K out-of-stage same-episode negatives per sample
+  # value_design only determines is_critical labelling — keep it consistent with
+  # the main training run that produced the milestones.
+  value_design:
+    num_stages: 2
+    ordinary_steps: 50
+    critical_steps: 25
+    v_stage: 1.0
+
+training:
+  batch_size: 32
+  max_steps: null
+  max_epochs: 5
+  learning_rate: 1.0e-4
+  weight_decay: 0.01
+  grad_clip_norm: 1.0
+  embed_dim: 128
+  state_dim: 14
+  base_ch: 32
+  neg_margin: 0.3
+
+system:
+  checkpoint_dir: "./checkpoints/similarity"
+  tensorboard_log_dir: "./tensorboard/similarity"
+  log_interval: 50
+  save_interval: 1000
+  num_workers: 4
+  pin_memory: true
